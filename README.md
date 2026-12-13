@@ -2,7 +2,7 @@
 
 Segmentación binaria de monedas con la U-Net de la presentación del profesor
 (*Presentación sobre la U-Net v03*, diapositivas 8-11) y el código base de su notebook
-(`docs/Ejemplo_AA2_U_Net_Mínimo_pub.ipynb`).
+(`Ejemplo_AA2_U_Net_Mínimo_pub.ipynb`).
 
 Tareas del enunciado:
 1. Entrenar la U-Net y comprobar visualmente los resultados en test.
@@ -21,7 +21,6 @@ src/entrenar.py       bucle de entrenamiento del profesor para UNA configuració
 src/experimentos.py   lanza todo el plan (65 entrenamientos) y genera el resumen
 src/comprobar.py      comprobaciones + estimación de tiempo antes de lanzar
 resultados/           salidas de los experimentos (resumen.csv, tabla_resumen.md, figuras)
-docs/                 enunciado del reparto (PDF) y notebook original del profesor
 ```
 
 ## Cómo reproducir

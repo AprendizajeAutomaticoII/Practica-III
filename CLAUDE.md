@@ -12,12 +12,15 @@ y un entrenamiento real de 50 épocas con c0=16 (IoU en test del 93,3 %):
 
 - `src/modelos.py`: la U-Net de las diapositivas 8-11 del profesor. La completa tiene **31.043.521 parámetros**.
 - `src/dataset.py`, `src/metricas.py`, `src/visualizacion.py`: código del notebook del profesor
-  (`docs/Ejemplo_AA2_U_Net_Mínimo_pub.ipynb`) con rutas locales.
+  (`Ejemplo_AA2_U_Net_Mínimo_pub.ipynb`) con rutas locales.
 - `src/entrenar.py`: el bucle de entrenamiento del profesor para una configuración.
 - `src/experimentos.py`: el plan completo, de 65 entrenamientos (13 configuraciones × 5 semillas, de la 42 a la 46).
 - `src/comprobar.py`: comprobaciones previas y estimación del tiempo.
-- `docs/reparto_practica3.pdf`: el reparto del trabajo con el compañero (Persona B, sin GPU), que
-  hará el análisis, las figuras y la memoria a partir de `resultados/`.
+- El reparto con el compañero (Persona B, sin GPU), que hará el análisis, las figuras y la memoria
+  a partir de `resultados/`, está en `reparto_practica3.pdf`.
+- El usuario te pasa a mano los documentos de referencia (enunciado, presentación del profesor,
+  notebook original y PDF del reparto). Si los guardas en el repo, ponlos en `docs/`, que está
+  en `.gitignore`: **no se suben a GitHub**.
 
 ## Reglas
 

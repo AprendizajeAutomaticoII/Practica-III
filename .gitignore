@@ -16,3 +16,6 @@ venv/
 *.toc
 *.synctex.gz
 .DS_Store
+
+# Documentos del profesor y del reparto: se pasan a mano, no se suben
+docs/
