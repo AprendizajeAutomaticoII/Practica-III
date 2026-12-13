@@ -1,0 +1,231 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,urlcolor=azul,linkcolor=azul]{hyperref}
+
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{gpu}{HTML}{C0392B}
+\definecolor{cpu}{HTML}{1E8449}
+\definecolor{ambos}{HTML}{7D3C98}
+\definecolor{fondo}{HTML}{F4F6F7}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+
+\newcommand{\A}{\textcolor{gpu}{\textbf{Persona A}}}
+\newcommand{\B}{\textcolor{cpu}{\textbf{Persona B}}}
+\newcommand{\caja}[2]{%
+  \par\smallskip\noindent\fcolorbox{#1}{fondo}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{#2}}\par\smallskip}
+
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{fondo},frame=single,
+  rulecolor=\color{gray!50},columns=fullflexible,breaklines=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}\sloppy
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries\color{azul} Aprendizaje Automático II}\\[4pt]
+  {\LARGE\bfseries Práctica 3: U-Net}\\[4pt]
+  {\large Reparto del trabajo según la carga de cómputo}\\[8pt]
+  \rule{0.6\linewidth}{0.4pt}
+\end{center}
+
+\caja{azul}{%
+\textbf{Repositorio de la práctica:}\\[2pt]
+\url{https://github.com/AprendizajeAutomaticoII/Practica3-Autoencoders.git}\\[3pt]
+\texttt{git clone https://github.com/AprendizajeAutomaticoII/Practica3-Autoencoders.git}\\[3pt]
+\footnotesize Ya tiene el código completo y probado: empieza por \texttt{README.md}.}
+
+\section{Criterio del reparto}
+
+\begin{itemize}
+  \item \A{} --- portátil MSI con \textbf{GPU NVIDIA RTX 4050} (6\,GB de VRAM, CUDA). Se encarga de
+        \textbf{todo lo que implique entrenar redes}. Además, ha escrito ya el código para poder
+        lanzar los entrenamientos cuanto antes.
+  \item \B{} --- sin GPU dedicada. Se encarga de lo que \textbf{no necesita GPU}: revisar el código,
+        hacer el análisis, las tablas y las figuras a partir de los resultados que sube A, y
+        redactar la mayor parte de la memoria.
+\end{itemize}
+
+\paragraph{Por qué tiene sentido.} La U-Net completa del diagrama del profesor tiene
+\textbf{31\,043\,521 parámetros} y trabaja con imágenes de $512\times512$. El plan tiene
+\textbf{65 entrenamientos} (13 configuraciones $\times$ 5 semillas). En la RTX 4050 cada entrenamiento
+de la red completa (50 épocas $\times$ 2 pasos) debería tardar alrededor de un minuto, y el plan entero
+aproximadamente una hora. En CPU serían bastantes horas. Revisar código, hacer gráficas y redactar no necesita GPU.
+
+\section{Qué pide el enunciado}
+
+\begin{enumerate}
+  \item \textbf{Implementar y entrenar la U-Net} que da el profesor (en su notebook las clases
+        \texttt{BloqueConv}, \texttt{BloqueEncoder}, \texttt{BloqueDecoder} y \texttt{UNet} estaban vacías)
+        y \textbf{comprobar visualmente} el resultado en test (dataset \emph{Monedas}: 4 imágenes de
+        entrenamiento y 4 de test).
+  \item \textbf{Simplificar la red} reduciendo progresivamente el número de canales de cada etapa del encoder y del decoder.
+  \item \textbf{Estudio de ablación}: eliminar progresivamente las \emph{skip connections} y ver si empeoran los resultados.
+  \item \textbf{Memoria} con los resultados y el código. \emph{``Entre más exhaustivo y sistemático, mejor.''}
+\end{enumerate}
+
+\noindent Hacemos \textbf{exactamente eso}, sin extras, y de la forma más fiel posible a los recursos
+del profesor. Lo único que añadimos para ser sistemáticos es repetir cada configuración con 5 semillas, porque con solo 4
+imágenes de test una sola ejecución no es fiable.
+
+\section{Lo que ya está hecho (por A)}
+
+Todo el código está escrito y probado. Se usan los mismos nombres de clases y funciones, el mismo bucle de
+entrenamiento, las mismas métricas y la misma figura que en el notebook del profesor, y la arquitectura
+exacta de las diapositivas 8--11, comentada con las flechas del diagrama. La red completa tiene
+\textbf{31\,043\,521 parámetros}, y una prueba de 50 épocas con $c_0=16$ ya da un IoU en test del 93\,\%.
+
+\begin{lstlisting}[language=Python]
+# src/modelos.py
+UNet(in_c=3, out_c=1, c0=64, skips="1111")
+#   c0    : canales del nivel 1; luego c0*2, c0*4, c0*8 y cuello c0*16
+#   skips : bit i = skip del nivel i (nivel 1 = 512x512 ... nivel 4 = 64x64).
+#           Sin skip, el decoder no concatena (su BloqueConv recibe la mitad de canales).
+
+# Un entrenamiento / el plan completo
+python src/entrenar.py --exp base --c0 64 --skips 1111 --semilla 42 --guardar-figuras
+python src/experimentos.py      # 65 entrenamientos, reanudable
+\end{lstlisting}
+
+\paragraph{Plan experimental.} Se usan siempre los hiperparámetros del profesor: BCEWithLogitsLoss, Adam con
+\texttt{lr=1e-3} y \texttt{weight\_decay=1e-5}, 50 épocas, \texttt{batch\_size=2} y umbral 0.5. Las semillas son la 42 (la del notebook), 43, 44, 45 y 46.
+\begin{itemize}
+  \item \textbf{Tarea 1 (base)}: U-Net completa ($c_0=64$, \emph{skips} \texttt{1111}).
+  \item \textbf{Tarea 2 (canales)}: $c_0 = 32, 16, 8, 4, 2$. Se dividen entre 2 los canales de \emph{todas} las etapas del encoder y del decoder.
+  \item \textbf{Tarea 3 (skips)}: eliminación progresiva en la red completa, en los dos sentidos:
+        \texttt{1111}$\to$\texttt{1110}$\to$\texttt{1100}$\to$\texttt{1000}$\to$\texttt{0000}
+        (de la más profunda a la más superficial) y
+        \texttt{1111}$\to$\texttt{0111}$\to$\texttt{0011}$\to$\texttt{0001}$\to$\texttt{0000} (al revés).
+\end{itemize}
+
+\noindent\textbf{Lo que se genera en \texttt{resultados/}} (lo sube A y lo usa B):
+\begin{itemize}
+  \item \texttt{resumen.csv}: una fila por entrenamiento (IoU, Dice, pixel acc, TP/FP/FN, parámetros, tiempo, VRAM).
+  \item \texttt{tabla\_resumen.md}: media $\pm$ desviación de cada configuración, ya separada por las tareas 1, 2 y 3.
+  \item \texttt{<exp>/c<c0>\_sk<skips>\_s<semilla>/historial.csv}: loss, accuracy e IoU de \emph{cada} época.
+  \item Solo para la semilla 42: \texttt{segmentaciones.png} (la figura del profesor:
+        original | máscara | probabilidad | predicción) y \texttt{pred.npz} (probabilidades en \texttt{uint8}).
+  \item \texttt{arquitectura\_unet.txt}: el \texttt{print(modelo)} de la red completa.
+\end{itemize}
+
+\caja{gpu}{\textbf{Los pesos \texttt{.pth} no se suben a GitHub.} La red completa ocupa unos 124\,MB y
+GitHub rechaza ficheros de más de 100\,MB, así que están en el \texttt{.gitignore}. Si B los necesita, se pasan por Drive.}
+
+\begin{table}[h]
+\centering
+\caption{Parámetros entrenables de cada configuración (los da \texttt{src/comprobar.py}).}
+\label{tab:params}
+\begin{tabular}{lcrr}
+\toprule
+Configuración & Canales por nivel / \emph{skips} & Parámetros & \% del original \\
+\midrule
+$c_0=64$ (base) & 64--128--256--512--1024 & 31\,043\,521 & 100\,\% \\
+$c_0=32$ & 32--64--128--256--512   &  7\,765\,985 & 25,0\,\% \\
+$c_0=16$ & 16--32--64--128--256    &  1\,944\,049 & 6,3\,\% \\
+$c_0=8$  & 8--16--32--64--128      &    487\,289  & 1,6\,\% \\
+$c_0=4$  & 4--8--16--32--64        &    122\,461  & 0,39\,\% \\
+$c_0=2$  & 2--4--8--16--32         &     30\,935  & 0,10\,\% \\
+\midrule
+$c_0=64$ & \texttt{1110} & 28\,684\,225 & 92,4\,\% \\
+$c_0=64$ & \texttt{1100} & 28\,094\,401 & 90,5\,\% \\
+$c_0=64$ & \texttt{1000} & 27\,946\,945 & 90,0\,\% \\
+$c_0=64$ & \texttt{0111} & 31\,006\,657 & 99,9\,\% \\
+$c_0=64$ & \texttt{0011} & 30\,859\,201 & 99,4\,\% \\
+$c_0=64$ & \texttt{0001} & 30\,269\,377 & 97,5\,\% \\
+$c_0=64$ & \texttt{0000} (sin \emph{skips}) & 27\,910\,081 & 89,9\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reparto de tareas}
+
+\subsection*{\B{} --- Revisión, análisis y memoria (sin GPU)}
+\begin{enumerate}[label=\textbf{B\arabic*.}]
+  \item \textbf{Revisar el código}: comparar \texttt{src/modelos.py} con las diapositivas 8--11 y
+        \texttt{src/metricas.py} y \texttt{src/entrenar.py} con el notebook del profesor. Si algo no
+        cuadra, avisar a A cuanto antes. Para probarlo en local basta con
+        \texttt{python src/entrenar.py --c0 8 --epochs 5}, que en CPU va rápido.
+  \item \textbf{Análisis} (\texttt{notebooks/analisis.ipynb}, a partir de \texttt{resultados/}):
+        \begin{itemize}
+          \item IoU/Dice frente al número de parámetros (eje X logarítmico), con media $\pm$ desviación de las 5 semillas;
+          \item IoU según el número de \emph{skips} que quedan, en los dos sentidos de eliminación;
+          \item curvas de aprendizaje (\texttt{historial.csv});
+          \item comparación visual con las \texttt{segmentaciones.png} de cada configuración;
+          \item tablas en LaTeX para la memoria.
+        \end{itemize}
+  \item \textbf{Memoria}: introducción y teoría tal y como la da el profesor (segmentación
+        semántica frente a la de instancias, auto-encoder, U-Net, bloque convolucional,
+        codificador y decodificador, BatchNorm con su fórmula, BCE, IoU y Dice), arquitectura,
+        metodología, resultados y conclusiones. Se puede empezar ya, sin esperar a los resultados.
+\end{enumerate}
+
+\subsection*{\A{} --- Entrenamientos en la RTX 4050}
+\begin{enumerate}[label=\textbf{A\arabic*.}]
+  \item \textbf{Hecho}: código, pruebas y el \texttt{CLAUDE.md} con las instrucciones para el portátil.
+  \item Preparar el entorno CUDA en el MSI, ejecutar \texttt{comprobar.py} (que estima el tiempo) y la prueba rápida.
+  \item Lanzar \texttt{experimentos.py} (65 entrenamientos) y subir \texttt{resultados/} al repo.
+  \item \textbf{Memoria}: apartado de configuración experimental (GPU, versiones, tiempos, VRAM) y revisión de la discusión con B.
+\end{enumerate}
+
+\section{Estructura del repositorio}
+
+\begin{lstlisting}
+Practica3-Autoencoders/
+|-- README.md            # qué hay y cómo reproducirlo
+|-- CLAUDE.md            # instrucciones para Claude Code en el MSI
+|-- requirements.txt
+|-- datos/Monedas/       # dataset del profesor
+|-- src/                 # dataset, modelos, metricas, visualizacion,
+|                        # entrenar, experimentos, comprobar
+|-- resultados/          # lo sube A tras entrenar (B solo lee)
+|-- notebooks/           # B: analisis.ipynb
+|-- memoria/             # B (A completa su parte)
+`-- docs/                # este PDF y el notebook original del profesor
+\end{lstlisting}
+
+\paragraph{Normas de Git.} Para algo tan pequeño basta con trabajar en \texttt{main}: hacer \texttt{git pull} antes
+de empezar y \texttt{git push} al acabar. \texttt{resultados/} solo lo toca A y \texttt{memoria/} principalmente B, así
+no hay conflictos. Antes de hacer commit de un notebook, limpiar sus salidas.
+
+\section{Orden de trabajo}
+
+\begin{enumerate}
+  \item \textbf{Ya}: A sube el código. B lo revisa (B1) y empieza la memoria (B3).
+  \item \textbf{Esta noche}: A lanza los 65 entrenamientos en el MSI y sube \texttt{resultados/} cuando terminen.
+  \item \textbf{Después}: B hace el análisis y las figuras (B2) y completa la memoria. A redacta su apartado y la revisan entre los dos.
+\end{enumerate}
+
+\section{Resumen del reparto}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Bloque} & \A{} (GPU RTX 4050) & \B{} (sin GPU) \\
+\midrule
+Código & Escrito y probado (\texttt{src/}) & Revisarlo frente a las diapositivas y el notebook \\
+Tarea 1: U-Net base & Entrenar (5 semillas) & Figuras y discusión \\
+Tarea 2: canales & Entrenar (25 entrenamientos) & Gráfica IoU vs.\ parámetros, tabla \\
+Tarea 3: \emph{skips} & Entrenar (35 entrenamientos) & Gráfica IoU vs.\ \emph{skips}, comparación visual \\
+Memoria & Configuración experimental, revisión & Teoría, metodología, resultados, conclusiones \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\caja{ambos}{\textbf{Antes de entregar (los dos):} leer juntos la memoria completa, comprobar que
+\texttt{README.md} permite reproducirlo todo y anotar en la memoria el \emph{hash} del commit
+con el que se generaron los resultados.}
+
+\end{document}

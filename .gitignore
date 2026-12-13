@@ -1,0 +1,18 @@
+# Pesos de los modelos (la U-Net completa ocupa ~124 MB; GitHub no admite >100 MB)
+*.pth
+# Pruebas rápidas y logs locales
+resultados_prueba/
+logs/
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+.DS_Store

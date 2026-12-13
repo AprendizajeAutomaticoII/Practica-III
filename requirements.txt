@@ -1,0 +1,6 @@
+# En el portátil con GPU instala PRIMERO torch/torchvision con CUDA (ver CLAUDE.md, paso 2)
+torch
+torchvision
+numpy
+pillow
+matplotlib
