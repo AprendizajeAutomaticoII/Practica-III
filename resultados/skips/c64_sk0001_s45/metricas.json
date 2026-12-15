@@ -1,0 +1,21 @@
+{
+  "exp": "skips",
+  "c0": 64,
+  "skips": "0001",
+  "semilla": 45,
+  "epochs": 50,
+  "params": 30269377,
+  "pixel_acc": 98.86960983276367,
+  "iou": 91.8650698328752,
+  "dice": 95.76007755126518,
+  "tp": 133852,
+  "fp": 958,
+  "fn": 10895,
+  "loss_final": 0.05023062042891979,
+  "iou_train_final": 95.92994398354278,
+  "t_entreno_s": 43.13,
+  "vram_pico_MB": 3009.4,
+  "t_inferencia_ms": 66.39,
+  "dispositivo": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "torch": "2.14.1+cu126"
+}
