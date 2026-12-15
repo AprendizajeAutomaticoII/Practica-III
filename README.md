@@ -12,6 +12,7 @@ Tareas del enunciado:
 ## Estructura
 
 ```
+Practica3_UNet.ipynb  notebook principal: código y resultados de las tres tareas (ya ejecutado)
 datos/Monedas/        dataset del profesor (4 imágenes de entrenamiento + 4 de test, 512x512)
 src/dataset.py        DatasetMonedas (código del profesor, rutas locales)
 src/modelos.py        BloqueConv, BloqueEncoder, BloqueDecoder, UNet(c0, skips)
@@ -20,7 +21,8 @@ src/visualizacion.py  visualizar_segmentaciones_binarias (guarda PNG)
 src/entrenar.py       bucle de entrenamiento del profesor para UNA configuración
 src/experimentos.py   lanza todo el plan (65 entrenamientos) y genera el resumen
 src/comprobar.py      comprobaciones + estimación de tiempo antes de lanzar
-resultados/           salidas de los experimentos (resumen.csv, tabla_resumen.md, figuras)
+src/repetir_con_figuras.py  repite con figura los dos casos raros
+resultados/           salidas de los experimentos (ver resultados/LEEME.md)
 ```
 
 ## Cómo reproducir
@@ -34,7 +36,7 @@ python src/experimentos.py --prueba   # prueba de 1 época
 python src/experimentos.py            # plan completo (reanudable)
 ```
 
-Una sola configuración: `python src/entrenar.py --exp base --c0 64 --skips 1111 --semilla 42 --guardar-figuras`
+Una sola configuración: `python src/entrenar.py --exp base --c0 64 --skips 1111 --semilla 42 --figura prueba.png`
 
 ## Plan experimental
 

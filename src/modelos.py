@@ -9,14 +9,14 @@ Leyenda del diagrama (diapositiva 8):
   - flecha verde   : Copiar y concatenar (skip connection)
   - flecha morada  : Convolucional 1x1, stride 1, padding 0
 
-Para las tareas de la práctica se añaden dos parámetros a UNet:
-  - c0    : canales del primer nivel (64 en el diagrama). Los niveles siguientes usan
-            c0*2, c0*4, c0*8 y el cuello de botella c0*16 -> sirve para "reducir
-            progresivamente el número de canales en cada etapa del encoder y del decoder".
-  - skips : 4 booleanos (o texto tipo "1110"). skips[0] es la conexión del nivel 1
-            (512x512) y skips[3] la del nivel 4 (64x64). Si una conexión se quita,
-            el decoder de ese nivel no concatena nada y su BloqueConv recibe la mitad
-            de canales -> "estudio de ablación eliminando las conexiones skip".
+Añadidos nuestros (no están en el material del profesor), para las tareas del enunciado:
+  - c0    (añadido para la reducción de canales): canales del primer nivel (64 en el
+            diagrama). Los niveles siguientes usan c0*2, c0*4, c0*8 y el cuello c0*16.
+  - skips (añadido para el estudio de ablación de skips): texto tipo "1110". El carácter i
+            es la conexión del nivel i (nivel 1 = 512x512 ... nivel 4 = 64x64). Si una
+            conexión se quita, el decoder de ese nivel no concatena nada y su BloqueConv
+            recibe la mitad de canales.
+Con c0=64 y skips="1111" es exactamente la red del diagrama.
 """
 import torch
 import torch.nn as nn
@@ -65,18 +65,17 @@ class BloqueDecoder(nn.Module):
     Bloque decodificador (rama expansiva):
     Duplica H y W mediante ConvTranspose2d (2x2, stride=2, padding=0), concatena
     la conexión skip por el eje de canales (dim=1) y refina con un BloqueConv.
-    Con usar_skip=False no se concatena nada (estudio de ablación).
     """
     def __init__(self, in_c, out_c, usar_skip=True):
         super().__init__()
-        self.usar_skip = usar_skip
+        self.usar_skip = usar_skip   # añadido para el estudio de ablación de skips
         self.up = nn.ConvTranspose2d(in_c, out_c, kernel_size=2, stride=2, padding=0)
         canales_conv = out_c * 2 if usar_skip else out_c
         self.conv = BloqueConv(canales_conv, out_c)
 
     def forward(self, x, skip):
         x = self.up(x)                         # flecha amarilla
-        if self.usar_skip:
+        if self.usar_skip:                     # añadido para el estudio de ablación de skips
             x = torch.cat([skip, x], dim=1)    # flecha verde + símbolo (+): copiar y concatenar
         return self.conv(x)
 
@@ -95,10 +94,12 @@ class UNet(nn.Module):
       Entrada: [N, 3, 512, 512]
       Salida : [N, 1, 512, 512] (logits píxel a píxel)
     """
-    def __init__(self, in_c=3, out_c=1, c0=64, skips=(True, True, True, True)):
+    # c0: añadido para la reducción de canales. Con c0=64 es la red original.
+    # skips: añadido para el estudio de ablación de skips. "1111" = todas.
+    def __init__(self, in_c=3, out_c=1, c0=64, skips="1111"):
         super().__init__()
         self.skips = _normalizar_skips(skips)
-        c1, c2, c3, c4, c5 = c0, c0 * 2, c0 * 4, c0 * 8, c0 * 16   # 64,128,256,512,1024
+        c1, c2, c3, c4, c5 = c0, c0 * 2, c0 * 4, c0 * 8, c0 * 16   # 64,128,256,512,1024 en el diagrama
 
         # Rama contractiva (encoder)
         self.enc1 = BloqueEncoder(in_c, c1)   # 512x512

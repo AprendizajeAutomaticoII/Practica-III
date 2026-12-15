@@ -6,7 +6,7 @@ Comprobaciones antes de lanzar los experimentos (tarda poco, ejecútalo primero)
      tiene 31.043.521 parámetros (cuenta hecha a mano con el diagrama del profesor).
   4. Mini benchmark en GPU para estimar cuánto tardará el plan completo.
 Guarda además la arquitectura impresa (print(modelo), como en el notebook) en
-resultados/arquitectura_unet.txt para la memoria.
+resultados/resumen/arquitectura_unet.txt para la memoria.
 """
 import sys
 import time
@@ -54,8 +54,8 @@ completa = UNet(c0=64)
 n = contar_parametros(completa)
 print(f"U-Net completa: {n:,} parámetros (esperado {PARAMS_ESPERADOS:,}) -> {'OK' if n == PARAMS_ESPERADOS else 'ERROR'}")
 ok &= n == PARAMS_ESPERADOS
-(RAIZ / "resultados").mkdir(exist_ok=True)
-with open(RAIZ / "resultados" / "arquitectura_unet.txt", "w", encoding="utf-8") as f:
+(RAIZ / "resultados" / "resumen").mkdir(parents=True, exist_ok=True)
+with open(RAIZ / "resultados" / "resumen" / "arquitectura_unet.txt", "w", encoding="utf-8") as f:
     f.write(str(completa) + f"\n\nParámetros entrenables totales: {n:,}\n")
 
 if cuda:

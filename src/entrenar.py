@@ -6,14 +6,16 @@ Hiperparámetros del profesor: BCEWithLogitsLoss, Adam(lr=1e-3, weight_decay=1e-
 
 Uso:
     python src/entrenar.py --exp base --c0 64 --skips 1111 --semilla 42
-    python src/entrenar.py --exp canales --c0 16 --skips 1111 --semilla 42 --guardar-figuras
+    python src/entrenar.py --exp canales --c0 16 --skips 1111 --semilla 42 --figura resultados/figuras/prueba.png
 
-Salida en resultados/<exp>/c<c0>_sk<skips>_s<semilla>/:
+Salida en la carpeta de la ejecución (ver carpeta_ejecucion), p. ej.
+resultados/2_reduccion_canales/c0_16/semilla_42/:
     metricas.json      métricas de test + parámetros, tiempos y VRAM
     historial.csv      loss, pixel acc e IoU de entrenamiento de cada época
-    segmentaciones.png figura del profesor (original | máscara | probabilidad | predicción)  [--guardar-figuras]
-    pred.npz           probabilidades del test en uint8 (0-255) para el análisis             [--guardar-figuras]
-    pesos.pth          state_dict (NO se sube a GitHub)                                       [--guardar-pesos]
+    pred.npz           probabilidades del test en uint8 (0-255)                      [si hay figura]
+    pesos.pth          state_dict (NO se sube a GitHub)                              [--guardar-pesos]
+La figura del profesor (original | máscara | probabilidad | predicción) se guarda en la
+ruta indicada con --figura (en el plan: resultados/figuras/).
 """
 import argparse
 import csv
@@ -34,8 +36,45 @@ from metricas import evaluar_segmentacion_binaria
 from visualizacion import visualizar_segmentaciones_binarias
 
 
-def nombre_ejecucion(c0, skips, semilla):
-    return f"c{c0}_sk{skips}_s{semilla}"
+# Nombres de carpeta legibles, uno por tarea del enunciado
+CARPETA_TAREA = {"base": "1_unet_completa",
+                 "canales": "2_reduccion_canales",
+                 "skips": "3_ablacion_skips"}
+
+
+def descripcion_skips(skips):
+    """'1110' -> '1110_sin_nivel4', '1000' -> '1000_solo_nivel1', '0000' -> '0000_sin_skips'."""
+    con = [str(i + 1) for i, b in enumerate(skips) if b == "1"]
+    sin = [str(i + 1) for i, b in enumerate(skips) if b == "0"]
+    if not sin:
+        texto = "todas"
+    elif not con:
+        texto = "sin_skips"
+    elif len(con) == 1:
+        texto = f"solo_nivel{con[0]}"
+    else:
+        texto = ("sin_nivel" if len(sin) == 1 else "sin_niveles") + "y".join(sin)
+    return f"{skips}_{texto}"
+
+
+def subcarpeta_config(exp, c0, skips):
+    if exp == "base":
+        return Path(CARPETA_TAREA[exp])
+    if exp == "canales":
+        return Path(CARPETA_TAREA[exp]) / f"c0_{c0:02d}"
+    return Path(CARPETA_TAREA[exp]) / descripcion_skips(skips)
+
+
+def carpeta_ejecucion(dir_resultados, exp, c0, skips, semilla):
+    return Path(dir_resultados) / subcarpeta_config(exp, c0, skips) / f"semilla_{semilla}"
+
+
+def nombre_figura(exp, c0, skips):
+    if exp == "base":
+        return "1_unet_completa.png"
+    if exp == "canales":
+        return f"2_canales_c0_{c0:02d}.png"
+    return f"3_skips_{descripcion_skips(skips)}.png"
 
 
 def fijar_semilla(semilla):
@@ -53,9 +92,11 @@ def sincronizar(device):
 
 
 def entrenar(exp, c0, skips, semilla, epochs=50, lr=1e-3, batch_size=2,
-             dir_resultados=None, guardar_figuras=False, guardar_pesos=False):
-    dir_resultados = Path(dir_resultados) if dir_resultados else RAIZ / "resultados"
-    carpeta = dir_resultados / exp / nombre_ejecucion(c0, skips, semilla)
+             dir_resultados=None, carpeta=None, ruta_figura=None, guardar_pesos=False):
+    if carpeta is None:
+        dir_resultados = Path(dir_resultados) if dir_resultados else RAIZ / "resultados"
+        carpeta = carpeta_ejecucion(dir_resultados, exp, c0, skips, semilla)
+    carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
 
     fijar_semilla(semilla)
@@ -145,9 +186,10 @@ def entrenar(exp, c0, skips, semilla, epochs=50, lr=1e-3, batch_size=2,
         w.writeheader()
         w.writerows(historial)
 
-    if guardar_figuras:
+    if ruta_figura:
+        Path(ruta_figura).parent.mkdir(parents=True, exist_ok=True)
         visualizar_segmentaciones_binarias(
-            modelo_unet, test_dataset, device, carpeta / "segmentaciones.png",
+            modelo_unet, test_dataset, device, ruta_figura,
             titulo=f"U-Net c0={c0}, skips={skips} (semilla {semilla}) - IoU test {metricas['iou']:.2f}%")
         probs = []
         with torch.no_grad():
@@ -175,7 +217,7 @@ def entrenar(exp, c0, skips, semilla, epochs=50, lr=1e-3, batch_size=2,
         json.dump(resultado, f, indent=2, ensure_ascii=False)
 
     print(f"Tiempo de entrenamiento: {t_entreno:.1f} s | VRAM pico: {vram_pico:.0f} MB | "
-          f"Inferencia: {t_inferencia_ms:.1f} ms/img -> {carpeta}")
+          f"Inferencia: {t_inferencia_ms:.1f} ms/img -> {carpeta.relative_to(RAIZ) if carpeta.is_relative_to(RAIZ) else carpeta}")
 
     del modelo_unet, optimizer
     if device.type == "cuda":
@@ -190,8 +232,8 @@ if __name__ == "__main__":
     p.add_argument("--skips", default="1111", help="4 bits, nivel 1 (512x512) ... nivel 4 (64x64)")
     p.add_argument("--semilla", type=int, default=42)
     p.add_argument("--epochs", type=int, default=50)
-    p.add_argument("--guardar-figuras", action="store_true")
+    p.add_argument("--figura", default=None, help="ruta del PNG de segmentaciones (opcional)")
     p.add_argument("--guardar-pesos", action="store_true")
     a = p.parse_args()
     entrenar(a.exp, a.c0, a.skips, a.semilla, epochs=a.epochs,
-             guardar_figuras=a.guardar_figuras, guardar_pesos=a.guardar_pesos)
+             ruta_figura=a.figura, guardar_pesos=a.guardar_pesos)

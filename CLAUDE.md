@@ -81,14 +81,14 @@ El script es **reanudable**: salta lo que ya tiene `metricas.json`. Si se corta 
 porque se cerró la sesión), basta con volver a lanzar el mismo comando. Para ver el progreso:
 `python src/experimentos.py --listar` (marca `[hecho]`).
 
-Orden de ejecución: primero las 13 configuraciones con la semilla 42 (de esas se guardan figuras,
-`pred.npz` y pesos), luego todas con la 43, etc.
+Orden de ejecución: primero las 13 configuraciones con la semilla 42 (de esas se guardan la figura en
+`resultados/figuras/`, `pred.npz` y los pesos), luego todas con la 43, etc.
 
 ### 7. Al terminar
 1. `python src/experimentos.py --listar` tiene que dar las 65 como `[hecho]` y no debe existir
    `resultados/errores.log`. Si existe, léelo, cuéntaselo al usuario y relanza solo lo que falló
    (vuelve a ejecutar el mismo comando).
-2. Lee `resultados/tabla_resumen.md` y haz al usuario un resumen breve: IoU de la red completa,
+2. Lee `resultados/resumen/tabla_resumen.md` y haz al usuario un resumen breve: IoU de la red completa,
    a partir de qué c0 se degrada y qué ablación de skips afecta más.
 3. Sube los resultados (el usuario autoriza este commit y push a `main`, solo de `resultados/`):
    ```
@@ -101,13 +101,15 @@ Orden de ejecución: primero las 13 configuraciones con la semilla 42 (de esas s
 
 ## Qué genera (para el compañero)
 
+Ver `resultados/LEEME.md`. En resumen:
 ```
 resultados/
-  resumen.csv              una fila por entrenamiento (métricas de test, parámetros, tiempo, VRAM)
-  tabla_resumen.md         media ± desviación por configuración, separada por tareas 1/2/3
-  arquitectura_unet.txt    print(modelo) de la U-Net completa (lo genera comprobar.py)
-  <exp>/c<c0>_sk<skips>_s<semilla>/
-      metricas.json, historial.csv (loss/acc/IoU de cada época)
-      segmentaciones.png, pred.npz      (solo semilla 42)
-      pesos.pth                          (solo semilla 42, NO se sube)
+  resumen/       resumen.csv, tabla_resumen.md, arquitectura_unet.txt
+  figuras/       segmentaciones de cada configuración (semilla 42) y de los casos raros
+  1_unet_completa/semilla_XX/
+  2_reduccion_canales/c0_XX/semilla_XX/
+  3_ablacion_skips/<skips>_<descripción>/semilla_XX/
+  4_casos_raros/
+      cada semilla_XX: metricas.json, historial.csv (+ pred.npz y pesos.pth en la 42; los .pth NO se suben)
 ```
+El notebook principal es `Practica3_UNet.ipynb`: lee de `resultados/` y no entrena nada.
