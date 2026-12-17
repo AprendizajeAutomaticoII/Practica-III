@@ -1,0 +1,59 @@
+\section{Discusión}
+
+\textbf{La red completa es más grande de lo que necesita este problema.} Con la cuarta parte de los
+parámetros el resultado es el mismo. Tiene sentido: hay un solo tipo de objeto, siempre redondo y de
+aspecto parecido, y las imágenes de test se parecen a las de entrenamiento. Con un conjunto más variado
+la reducción seguramente se notaría antes.
+
+\textbf{Reducir demasiado primero trae inestabilidad y después impide aprender.} Son dos problemas
+distintos. Con $c_0 = 8$ todas las semillas superan el 97\,\% en entrenamiento, y lo que falla a veces es
+el test. Con $c_0 = 2$ la red ya no ajusta ni las 4 imágenes de entrenamiento. $c_0 = 4$ queda en medio:
+cuatro semillas aprenden y la 44 se queda en el 36\,\% de entrenamiento. Como algunas seguían mejorando
+en la época 50, con más épocas podría dar algo más, pero no lo hemos probado.
+
+\textbf{Las skips hacen falta, pero basta con una.} Sin skips la red sabe dónde están las monedas, pero
+no dibuja bien su borde. La caída no se explica por tener menos parámetros, porque sin skips quedan
+27,9 millones y la red con $c_0 = 32$ funciona mejor con 7,8.
+
+Que sirva igual la skip del nivel 4 nos sorprendió, porque trabaja a solo $64 \times 64$. Para ver cuánto
+limita eso, redujimos las máscaras reales de test a esa resolución, las volvimos a ampliar y calculamos
+la IoU con las originales (Tabla~\ref{tab:resolucion}).
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ccc}
+    \toprule
+    Resolución & Ampliación por bloques & Ampliación bilineal \\
+    \midrule
+    \filas{resolucion}
+    \bottomrule
+  \end{tabular}
+  \caption{IoU (\%) entre las máscaras de test y las mismas máscaras reducidas y ampliadas.}
+  \label{tab:resolucion}
+\end{table}
+
+\begin{itemize}
+  \item A $64 \times 64$ solo se pierden entre 1 y 5 puntos. Las monedas miden unos 128 píxeles de
+        diámetro, así que esa resolución basta para situar el borde bastante bien.
+  \item Con objetos más pequeños no bastaría. Reducir a $16 \times 16$ equivale a tener monedas 4 veces más
+        pequeñas a $64 \times 64$, y ahí la IoU ya baja a entre el 80 y el 92\,\%.
+  \item La resolución no explica por sí sola la caída sin skips. El cuello trabaja a $32 \times 32$, que
+        permitiría llegar al menos al 89\,\%, y la red se queda en el 81,3\,\%. A la red también le cuesta
+        reconstruir el borde solo con lo que llega del cuello.
+\end{itemize}
+
+\textbf{Las ejecuciones anómalas pueden deberse a BatchNorm.} A primera vista parece sobreajuste: buen
+entrenamiento y mal test. Pero las dos IoU no se miden igual. La de entrenamiento usa la media y la
+varianza del propio lote, y la de test las acumuladas. Con lotes de 2 imágenes y solo 100 pasos en todo
+el entrenamiento, las acumuladas pueden no representar bien a la red final.
+
+Hay un dato que encaja: en la ejecución de $c_0 = 8$ con la semilla 44, la IoU de entrenamiento cae del
+97,5 al 78,1\,\% en la época 48 y se recupera en las dos últimas. La red estaba cambiando justo antes de
+evaluarla. Aun así, es solo una hipótesis. Para comprobarla habría que evaluar las imágenes de
+entrenamiento con la red en modo evaluación: si la IoU también cae, el problema es BatchNorm y no la
+generalización.
+
+\textbf{Limitaciones.} Con 4 imágenes de test muy parecidas entre sí, y 5 semillas, las diferencias de 2
+o 3 puntos entre configuraciones entran dentro de lo que cambia una misma red de una semilla a otra.
+Por eso no ordenamos entre sí las redes con dos, tres y cuatro skips. Tampoco hay conjunto de
+validación: usamos siempre la red de la última época, sea o no la mejor.

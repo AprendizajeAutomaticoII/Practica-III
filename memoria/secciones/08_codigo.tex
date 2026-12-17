@@ -1,0 +1,27 @@
+\section{Código}
+
+El código está en
+\url{https://github.com/AprendizajeAutomaticoII/Practica3-Autoencoders}. Los resultados de esta memoria
+son los del commit \texttt{7d55f2c}. La Tabla~\ref{tab:codigo} indica qué hay en cada archivo.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Archivo & Contenido \\
+    \midrule
+    \texttt{Practica3\_UNet.ipynb} & Notebook principal: código y resultados de las tres tareas \\
+    \texttt{src/modelos.py} & Bloques y U-Net, con \texttt{c0} y \texttt{skips} \\
+    \texttt{src/dataset.py} & Carga de imágenes y máscaras \\
+    \texttt{src/entrenar.py} & Entrenamiento de una configuración \\
+    \texttt{src/metricas.py} & Exactitud, IoU y Dice en test \\
+    \texttt{src/visualizacion.py} & Figura de segmentaciones \\
+    \texttt{src/experimentos.py} & Lanza los 65 entrenamientos y genera el resumen \\
+    \texttt{src/repetir\_con\_figuras.py} & Repite las dos ejecuciones anómalas \\
+    \texttt{resultados/} & Métricas e historial de cada ejecución \\
+    \texttt{memoria/generar\_figuras.py} & Figuras y tablas de esta memoria \\
+    \bottomrule
+  \end{tabular}
+  \caption{Organización del código.}
+  \label{tab:codigo}
+\end{table}

@@ -1,0 +1,58 @@
+\section{Metodología}
+
+\subsection{Datos y entrenamiento}
+
+Usamos la carga de datos, el bucle de entrenamiento y la evaluación del notebook del profesor, con sus
+hiperparámetros (Tabla~\ref{tab:hiperparametros}). Son los mismos en todos los experimentos, para que
+lo único que cambie sea la red. No usamos aumento de datos.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Hiperparámetro & Valor \\
+    \midrule
+    Tamaño de imagen & $512 \times 512$, píxeles en $[0, 1]$ \\
+    Función de pérdida & \texttt{BCEWithLogitsLoss} \\
+    Optimizador & Adam, \texttt{lr=1e-3}, \texttt{weight\_decay=1e-5} \\
+    Épocas & 50 \\
+    Tamaño de lote & 2 (2 pasos por época) \\
+    Umbral de decisión & 0,5 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Hiperparámetros, comunes a todos los entrenamientos.}
+  \label{tab:hiperparametros}
+\end{table}
+
+\subsection{Plan de experimentos}
+
+\begin{itemize}[nosep]
+  \item \textbf{Red completa}: $c_0 = 64$ con las cuatro skips. Es el punto de partida de las otras dos
+        tareas.
+  \item \textbf{Reducción de canales}: dividimos entre 2 los canales de todas las etapas, una y otra vez:
+        $c_0 = 32, 16, 8, 4$ y $2$.
+  \item \textbf{Ablación de skips}: con $c_0 = 64$, quitamos las conexiones de una en una en los dos
+        sentidos. De la más profunda a la más superficial (\texttt{1110}, \texttt{1100}, \texttt{1000},
+        \texttt{0000}) y al revés (\texttt{0111}, \texttt{0011}, \texttt{0001}, \texttt{0000}). Así se ve si
+        importa cuántas quedan o cuáles.
+\end{itemize}
+
+Son 13 configuraciones, y cada una se entrena con las semillas 42 (la del notebook del profesor), 43,
+44, 45 y 46. La semilla cambia los pesos iniciales y el orden de las imágenes.
+
+\subsection{Cómo comparamos}
+
+En test, la IoU se calcula sumando los píxeles de las 4 imágenes. De cada configuración damos la media y
+la desviación típica de las 5 semillas, y también la mediana y el rango. Nos fijamos sobre todo en la
+mediana, porque con 5 valores una sola ejecución mala mueve mucho la media.
+
+Como referencia usamos la IoU de marcar toda la imagen como moneda, que es del 13,8\,\%. Una red que se
+quede cerca de ese valor no ha aprendido nada útil.
+
+La IoU de entrenamiento es la que calcula el bucle del profesor en la última época, con la red en modo
+entrenamiento.
+
+\subsection{Configuración experimental}
+
+% TODO (Daniel): GPU, library versions, total time and VRAM.
+\textcolor{red}{[Pendiente, lo escribe Daniel: equipo, versiones, tiempos y memoria de GPU.]}

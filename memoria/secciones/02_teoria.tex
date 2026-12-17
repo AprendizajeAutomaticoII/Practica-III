@@ -1,0 +1,97 @@
+\section{Fundamentos teóricos}
+
+\subsection{Segmentación semántica}
+
+Sobre una misma imagen se pueden plantear tareas con distinto nivel de detalle:
+
+\begin{itemize}[nosep]
+  \item \textbf{Clasificación}: decir qué aparece en la imagen.
+  \item \textbf{Detección}: además, situar cada objeto con un rectángulo.
+  \item \textbf{Segmentación semántica}: asignar una clase a cada píxel.
+  \item \textbf{Segmentación de instancias}: además, distinguir unos objetos de otros aunque sean
+        de la misma clase.
+\end{itemize}
+
+Nuestro caso es segmentación semántica con dos clases, moneda y fondo. La red no cuenta monedas:
+si dos se tocan, en la máscara forman una única región.
+
+\subsection{Del auto-encoder a la U-Net}
+
+Una forma de segmentar es usar un auto-encoder. El \emph{encoder} reduce la resolución de la imagen
+y extrae características cada vez más generales, y el \emph{decoder} recupera el tamaño original. A
+diferencia de la Práctica 2, la salida no es la imagen reconstruida, sino una máscara con la clase
+de cada píxel.
+
+El inconveniente es que al reducir la resolución se pierde la posición exacta de las cosas. En el
+punto más estrecho la red puede saber que hay una moneda en una zona, pero no por dónde pasa su
+borde.
+
+La U-Net añade \textbf{conexiones \emph{skip}} para resolverlo. En cada nivel, las características
+del encoder se copian y se concatenan con las del decoder que tienen la misma resolución. Así el
+decoder combina el contexto que viene de abajo con el detalle espacial que viene del encoder. La
+tercera tarea comprueba cuánto aportan estas conexiones.
+
+\subsection{Bloques de la red}
+
+La red se construye con tres bloques:
+
+\begin{itemize}[nosep]
+  \item \textbf{Bloque convolucional}: dos convoluciones $3 \times 3$ con \emph{stride} 1 y
+        \emph{padding} 1, cada una seguida de BatchNorm y ReLU. Cambia el número de canales, pero no
+        el tamaño.
+  \item \textbf{Bloque codificador}: un bloque convolucional y un \emph{max pooling} $2 \times 2$, que
+        divide el alto y el ancho entre 2. La salida anterior al \emph{pooling} es la que viaja por la
+        conexión skip.
+  \item \textbf{Bloque decodificador}: una convolución transpuesta $2 \times 2$ con \emph{stride} 2, que
+        duplica el alto y el ancho, la concatenación con la skip y un bloque convolucional.
+\end{itemize}
+
+Al final, una convolución $1 \times 1$ deja un solo canal con un valor por píxel.
+
+\subsection{Normalización por lotes}
+
+BatchNorm normaliza cada canal restando su media y dividiendo entre su desviación típica:
+\begin{equation}
+  \hat{x} = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}}
+  \label{eq:batchnorm}
+\end{equation}
+donde $\mu$ es la media, $\sigma^2$ la varianza y $\epsilon$ un valor pequeño que evita dividir entre
+cero. Después, la capa aplica una escala y un desplazamiento que se aprenden durante el
+entrenamiento.
+
+Hay un detalle que nos hará falta en la discusión: $\mu$ y $\sigma^2$ no se calculan igual en las dos
+fases. Al entrenar salen del propio lote, que aquí es de solo 2 imágenes. En test se usan unas
+medias acumuladas a lo largo del entrenamiento.
+
+\subsection{Función de pérdida}
+
+La salida de la red para el píxel $i$ es un valor real $z_i$ (\emph{logit}). La sigmoide lo convierte en
+la probabilidad de que sea moneda, $p_i = 1 / (1 + e^{-z_i})$, y la comparamos con la etiqueta
+$y_i \in \{0, 1\}$ mediante la entropía cruzada binaria (BCE), promediada sobre los $N$ píxeles:
+\begin{equation}
+  \mathcal{L}_{\mathrm{BCE}} = -\frac{1}{N} \sum_{i=1}^{N}
+  \bigl[\, y_i \log p_i + (1 - y_i) \log (1 - p_i) \,\bigr]
+  \label{eq:bce}
+\end{equation}
+En PyTorch usamos \texttt{BCEWithLogitsLoss}, que une la sigmoide y la BCE en una sola operación más
+estable numéricamente.
+
+\subsection{Métricas}
+
+Un píxel se predice como moneda si $p_i \geq 0{,}5$. Comparando con la máscara contamos los verdaderos
+positivos ($TP$, moneda acertada), los falsos positivos ($FP$, fondo marcado como moneda) y los falsos
+negativos ($FN$, moneda sin marcar). Con ellos se calculan:
+\begin{equation}
+  \mathrm{IoU} = \frac{TP}{TP + FP + FN}
+  \qquad\qquad
+  \mathrm{Dice} = \frac{2\,TP}{2\,TP + FP + FN} = \frac{2\,\mathrm{IoU}}{1 + \mathrm{IoU}}
+  \label{eq:metricas}
+\end{equation}
+
+La IoU divide la intersección entre la unión de la predicción y la máscara. Como Dice se obtiene
+directamente de la IoU, las dos ordenan igual los modelos, y en los resultados nos fijamos sobre todo
+en la IoU.
+
+También medimos la exactitud por píxel, pero aquí engaña. En test solo el 13,8\,\% de los píxeles son
+moneda, así que una red que lo marcara todo como fondo tendría un 86,2\,\% de exactitud y una IoU
+de 0.

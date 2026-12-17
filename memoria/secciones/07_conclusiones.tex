@@ -1,0 +1,17 @@
+\section{Conclusiones}
+
+\begin{itemize}
+  \item La U-Net segmenta bien las monedas con solo 4 imágenes de entrenamiento: mediana del 97,0\,\% de
+        IoU en test.
+  \item Se puede simplificar mucho. Con $c_0 = 32$ (4 veces menos parámetros) no se pierde nada
+        apreciable, y con $c_0 = 16$ (16 veces menos) unos 5 puntos. Desde $c_0 = 8$ el resultado depende de
+        la semilla, y con $c_0 = 2$ la red no aprende.
+  \item Quitar todas las skips sí degrada el resultado: la mediana baja unos 16 puntos y se pierden los
+        bordes. Con una sola, sea cual sea de las dos que probamos (nivel 1 o nivel 4), ya se llega al
+        92,6\,\%.
+  \item Repetir con varias semillas ha sido necesario. Si solo hubiéramos usado la 45, habríamos
+        concluido que la red completa funciona peor que la de $c_0 = 16$.
+\end{itemize}
+
+Para este problema elegiríamos $c_0 = 32$ con las cuatro skips: iguala a la red completa, entrena en 20
+segundos en lugar de 50 y ninguna de sus semillas baja del 93\,\%.

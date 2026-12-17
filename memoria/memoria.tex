@@ -1,0 +1,49 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[main,import]{spanish}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}{../resultados/figuras/}}
+\AtBeginDocument{\renewcommand{\tablename}{Tabla}}
+% \input does not work before \bottomrule inside a tabular; the primitive does
+\makeatletter
+\newcommand{\filas}[1]{\@@input tablas/#1 }
+\makeatother
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{3em}
+\setlist[itemize]{itemsep=2pt, parsep=0pt}
+
+\title{Práctica 3: U-Net\\[0.3em]\large Segmentación semántica de monedas\\ Aprendizaje Automático II}
+\author{Amado Artiles Rodríguez \and Daniel Perdomo Medina}
+\date{}
+
+\begin{document}
+\maketitle
+{\setlength{\parskip}{0pt}\tableofcontents}
+\newpage
+
+\input{secciones/01_introduccion}
+\input{secciones/02_teoria}
+\input{secciones/03_arquitectura}
+\input{secciones/04_metodologia}
+\input{secciones/05_resultados}
+\input{secciones/06_discusion}
+\input{secciones/07_conclusiones}
+\appendix
+\input{secciones/08_codigo}
+
+\end{document}

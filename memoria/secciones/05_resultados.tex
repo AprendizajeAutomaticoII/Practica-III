@@ -1,0 +1,196 @@
+\section{Resultados}
+
+\subsection{Tarea 1: U-Net completa}
+
+Cuatro de las cinco semillas quedan entre el 94,6 y el 97,8\,\% de IoU en test
+(Tabla~\ref{tab:semillas}). La 45 baja al 73,0\,\%, aunque en entrenamiento llega al 99\,\% como las
+demás.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ccccc}
+    \toprule
+    Semilla & IoU test & Dice test & Exactitud test & IoU entrenamiento \\
+    \midrule
+    \filas{semillas}
+    \bottomrule
+  \end{tabular}
+  \caption{U-Net completa: resultados de cada semilla (\%).}
+  \label{tab:semillas}
+\end{table}
+
+La exactitud apenas refleja el problema: la semilla 45 tiene un 96,3\,\% de píxeles acertados. Por eso
+comparamos con la IoU.
+
+En las curvas (Figura~\ref{fig:curvas}) la semilla 45 es la más lenta: supera el 95\,\% de IoU de
+entrenamiento en la época 22, y las otras entre la 6 y la 18. También acaba con la pérdida más alta,
+0,076 frente a 0,033--0,054.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{curvas_semillas.pdf}
+  \caption{Entrenamiento de la U-Net completa con las 5 semillas.}
+  \label{fig:curvas}
+\end{figure}
+
+La Figura~\ref{fig:base} muestra las cuatro imágenes de test con la semilla 42. La red encuentra todas
+las monedas y no confunde con ellas ni el billete ni los manteles. Los fallos más visibles están en
+las monedas que tapa el billete, donde el borde sale irregular.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{1_unet_completa.png}
+  \caption{U-Net completa, semilla 42: imagen, máscara real, probabilidad y predicción.}
+  \label{fig:base}
+\end{figure}
+
+\subsection{Tarea 2: reducción de canales}
+
+Al dividir entre 2 los canales, los parámetros se dividen aproximadamente entre 4, porque los de una
+convolución dependen del producto de los canales de entrada y de salida. La Tabla~\ref{tab:canales} y la
+Figura~\ref{fig:canales} recogen los resultados.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrccccr}
+    \toprule
+    & & \multicolumn{3}{c}{IoU en test (\%)} & IoU entr. & Tiempo \\
+    \cmidrule(lr){3-5}
+    Red & Parámetros & media $\pm$ desv. & mediana & mín.--máx. & mediana (\%) & (s) \\
+    \midrule
+    \filas{canales}
+    \bottomrule
+  \end{tabular}
+  \caption{Reducción de canales, con 5 semillas por fila. El tiempo es la media de un entrenamiento.}
+  \label{tab:canales}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{canales_iou.pdf}
+  \caption{IoU en test según el tamaño de la red. La línea une las medianas y cada punto claro es una
+  semilla.}
+  \label{fig:canales}
+\end{figure}
+
+\begin{itemize}
+  \item Con $c_0 = 32$ la mediana es prácticamente la misma que con la red completa (96,7 frente a
+        97,0\,\%), con la cuarta parte de los parámetros.
+  \item Con $c_0 = 16$ baja al 92,4\,\%, unos 5 puntos menos, con 16 veces menos parámetros y un
+        entrenamiento de 9 segundos en lugar de 50.
+  \item Con $c_0 = 8$ y $c_0 = 4$ el resultado depende mucho de la semilla. Con $c_0 = 8$ hay ejecuciones
+        del 96\,\% y una del 18,5\,\%.
+  \item Con $c_0 = 2$ la mediana es del 14,0\,\%, casi la referencia de marcarlo todo como moneda. La
+        semilla 42 hace exactamente eso, y la 43 lo contrario: no acierta casi ninguna moneda y tiene una
+        IoU del 0,1\,\% con un 85\,\% de exactitud.
+\end{itemize}
+
+Las curvas de entrenamiento (Figura~\ref{fig:canales-curvas}) siguen el mismo orden: cuanto más pequeña
+es la red, más despacio baja la pérdida. Con $c_0 = 4$ la IoU sigue subiendo en las últimas épocas, y con
+$c_0 = 2$ casi no se mueve.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{canales_curvas.pdf}
+  \caption{Entrenamiento según $c_0$. Cada línea es la mediana de las 5 semillas.}
+  \label{fig:canales-curvas}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{canales_pred.png}
+  \caption{Predicciones en dos imágenes de test al reducir los canales (semilla 42).}
+  \label{fig:canales-pred}
+\end{figure}
+
+En las predicciones (Figura~\ref{fig:canales-pred}), hasta $c_0 = 8$ las monedas salen completas salvo
+pequeños defectos. Con $c_0 = 4$ aparecen agujeros dentro de las monedas.
+
+\subsection{Tarea 3: ablación de skips}
+
+La Tabla~\ref{tab:skips} y la Figura~\ref{fig:skips} muestran qué pasa al quitar las conexiones en los dos
+órdenes.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrccccr}
+    \toprule
+    & & \multicolumn{3}{c}{IoU en test (\%)} & IoU entr. & Tiempo \\
+    \cmidrule(lr){3-5}
+    Skips & Parámetros & media $\pm$ desv. & mediana & mín.--máx. & mediana (\%) & (s) \\
+    \midrule
+    \multicolumn{7}{l}{\emph{De la más profunda a la más superficial}} \\
+    \filas{skips_profunda}
+    \midrule
+    \multicolumn{7}{l}{\emph{De la más superficial a la más profunda}} \\
+    \filas{skips_superficial}
+    \bottomrule
+  \end{tabular}
+  \caption{Ablación de skips con $c_0 = 64$ y 5 semillas por fila. La primera cifra es la skip del nivel 1
+  y la última, la del nivel 4.}
+  \label{tab:skips}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{skips_iou.pdf}
+  \caption{IoU en test al quitar skips. La línea une las medianas y cada punto claro es una semilla. Los
+  extremos (4 y 0 skips) son las mismas ejecuciones en los dos órdenes.}
+  \label{fig:skips}
+\end{figure}
+
+\begin{itemize}
+  \item Con dos o tres skips la mediana está entre el 94,7 y el 96,3\,\%, muy cerca de la red completa.
+  \item Con una sola baja al 92,6\,\%, y da igual que sea la más superficial o la más profunda.
+  \item Sin ninguna cae al 81,3\,\%. Además, es la única de este estudio que tampoco ajusta bien el
+        entrenamiento: 90,9\,\% de IoU, frente al 95,7\,\% con solo la skip del nivel 4 y más del 98\,\% en
+        las demás.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{skips_pred.png}
+  \caption{Predicciones en dos imágenes de test al quitar skips (semilla 42).}
+  \label{fig:skips-pred}
+\end{figure}
+
+La Figura~\ref{fig:skips-pred} enseña algo que la IoU no dice. Con una sola skip el valor es parecido,
+pero los errores son distintos: con la del nivel 1 los contornos son nítidos y hay agujeros dentro de
+las monedas, y con la del nivel 4 las monedas salen enteras pero con el borde redondeado. Sin skips se
+pierde el contorno y las monedas que se tocan forman una sola mancha.
+
+\subsection{Dos ejecuciones anómalas}
+\label{sec:raros}
+
+Dos ejecuciones se salen mucho del resto de su configuración: la red completa con la semilla 45
+(73,0\,\%) y $c_0 = 8$ con la semilla 44 (18,5\,\%). Las repetimos guardando la figura, y la IoU salió
+idéntica.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{casos_raros.png}
+  \caption{Las dos ejecuciones anómalas en una imagen de test. En la probabilidad, más claro es más
+  seguro de que es moneda.}
+  \label{fig:raros}
+\end{figure}
+
+Fallan de forma opuesta (Figura~\ref{fig:raros}):
+
+\begin{itemize}[nosep]
+  \item La red completa localiza las monedas y casi no marca nada de más, pero en su interior la
+        probabilidad se queda por debajo de 0,5 y salen con agujeros.
+  \item La de $c_0 = 8$ marca como moneda casi toda la mesa. Solo deja fuera el billete y los manteles.
+\end{itemize}
+
+Las dos tenían una IoU de entrenamiento alta, del 99,2 y el 97,2\,\%. La Figura~\ref{fig:train-test}
+muestra que son los casos más claros, pero no los únicos: hay varias ejecuciones con buen entrenamiento
+y un test bastante peor.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{entrenamiento_test.pdf}
+  \caption{IoU de entrenamiento y de test de las 65 ejecuciones.}
+  \label{fig:train-test}
+\end{figure}

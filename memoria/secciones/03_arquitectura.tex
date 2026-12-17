@@ -1,0 +1,109 @@
+\section{Arquitectura}
+
+\subsection{La red completa}
+
+Completamos las clases \texttt{BloqueConv}, \texttt{BloqueEncoder}, \texttt{BloqueDecoder} y
+\texttt{UNet} siguiendo las diapositivas 8 a 11 de la presentación del profesor. La red tiene cuatro
+niveles y un cuello de botella (Figura~\ref{fig:unet}). En cada nivel del encoder se duplican los
+canales y se divide entre 2 la resolución; el decoder hace el camino contrario.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      bloque/.style={draw=black!55, fill=black!6, rounded corners=1.5pt, minimum width=1.5cm,
+                     minimum height=0.8cm, align=center, font=\footnotesize, inner sep=2pt},
+      flecha/.style={-{Stealth[length=2mm]}, line width=0.9pt},
+      pool/.style={flecha, red!75!black},
+      subir/.style={flecha, orange!90!black},
+      skip/.style={flecha, green!50!black, dashed},
+      nota/.style={font=\scriptsize, text=black!65}]
+    % encoder
+    \node[bloque] (e1) at (0,0)       {64};
+    \node[bloque] (e2) at (1.3,-1.4)  {128};
+    \node[bloque] (e3) at (2.6,-2.8)  {256};
+    \node[bloque] (e4) at (3.9,-4.2)  {512};
+    \node[bloque] (b)  at (6.2,-5.6)  {1024};
+    % decoder
+    \node[bloque] (d4) at (8.5,-4.2)  {512};
+    \node[bloque] (d3) at (9.8,-2.8)  {256};
+    \node[bloque] (d2) at (11.1,-1.4)  {128};
+    \node[bloque] (d1) at (12.4,0)    {64};
+    % input and output
+    \node[nota, align=center] (in)  at (0,1.25)    {imagen\\3 canales};
+    \node[nota, align=center] (out) at (12.4,1.25) {logits\\1 canal};
+    \draw[flecha, black!65] (in) -- (e1);
+    \draw[flecha, violet] (d1) -- node[left, nota] {conv.\ $1 \times 1$} (out);
+    % max pooling
+    \draw[pool] (e1.south) |- (e2.west);
+    \draw[pool] (e2.south) |- (e3.west);
+    \draw[pool] (e3.south) |- (e4.west);
+    \draw[pool] (e4.south) |- (b.west);
+    % transposed convolutions
+    \draw[subir] (b.east)  -| (d4.south);
+    \draw[subir] (d4.east) -| (d3.south);
+    \draw[subir] (d3.east) -| (d2.south);
+    \draw[subir] (d2.east) -| (d1.south);
+    % skips
+    \draw[skip] (e1) -- node[above, nota] {nivel 1: $512 \times 512$} (d1);
+    \draw[skip] (e2) -- node[above, nota] {nivel 2: $256 \times 256$} (d2);
+    \draw[skip] (e3) -- node[above, nota] {nivel 3: $128 \times 128$} (d3);
+    \draw[skip] (e4) -- node[above, nota] {nivel 4: $64 \times 64$} (d4);
+    \node[nota, below=1pt of b] {cuello: $32 \times 32$};
+    % legend
+    \begin{scope}[shift={(0.6,-7)}]
+      \draw[pool]  (0,0)   -- (0.7,0) node[right, nota] {\emph{max pooling} $2 \times 2$};
+      \draw[subir] (3.7,0) -- (4.4,0) node[right, nota] {conv.\ transpuesta $2 \times 2$};
+      \draw[skip]  (7.9,0) -- (8.6,0) node[right, nota] {skip (copiar y concatenar)};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{U-Net completa. Cada caja es un bloque convolucional y el número indica sus canales de
+  salida.}
+  \label{fig:unet}
+\end{figure}
+
+La red devuelve logits, sin sigmoide al final, porque la incluye la función de pérdida. En total son
+$31\,043\,521$ parámetros entrenables.
+
+\subsection{Diferencia con la red del profesor: el bias}
+
+El \texttt{print} de la red que aparece en el notebook del profesor tiene \texttt{bias=False} en las
+convoluciones $3 \times 3$. Las nuestras llevan bias, que es la opción por defecto de PyTorch. Eso
+supone $5\,888$ parámetros más ($31\,043\,521$ frente a $31\,037\,633$), menos del 0,02\,\%.
+
+No hemos repetido los entrenamientos porque ese bias no cambia lo que la red puede representar.
+Detrás de cada convolución $3 \times 3$ hay una BatchNorm, que resta la media de cada canal
+(ecuación~\ref{eq:batchnorm}): si la convolución suma una constante $b$, la media también aumenta en
+$b$ y al restarla desaparece. El desplazamiento que aprende la propia BatchNorm ya hace esa función.
+
+\subsection{Parámetros añadidos para los experimentos}
+
+Para no escribir una red distinta en cada experimento, añadimos dos parámetros a \texttt{UNet}:
+
+\begin{itemize}[nosep]
+  \item \texttt{c0}: canales del primer nivel. Los demás son $2c_0$, $4c_0$, $8c_0$ y, en el cuello,
+        $16c_0$. Con $c_0 = 64$ es la red de la Figura~\ref{fig:unet}.
+  \item \texttt{skips}: cuatro cifras, una por nivel, que indican si su conexión está (1) o no (0). La
+        primera es la del nivel 1, la más superficial, y la última la del nivel 4, la más profunda. Por
+        ejemplo, \texttt{1110} es la red sin la skip del nivel 4.
+\end{itemize}
+
+Al quitar una skip, el decoder de ese nivel no concatena nada y su bloque convolucional recibe la
+mitad de canales:
+
+{\small
+\begin{verbatim}
+class BloqueDecoder(nn.Module):
+    def __init__(self, in_c, out_c, usar_skip=True):
+        super().__init__()
+        self.usar_skip = usar_skip
+        self.up = nn.ConvTranspose2d(in_c, out_c, kernel_size=2, stride=2, padding=0)
+        canales_conv = out_c * 2 if usar_skip else out_c
+        self.conv = BloqueConv(canales_conv, out_c)
+
+    def forward(self, x, skip):
+        x = self.up(x)
+        if self.usar_skip:
+            x = torch.cat([skip, x], dim=1)
+        return self.conv(x)
+\end{verbatim}
+}

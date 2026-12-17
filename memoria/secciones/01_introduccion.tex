@@ -1,0 +1,24 @@
+\section{Introducción}
+
+En esta práctica entrenamos una U-Net para separar las monedas del fondo en fotografías. El
+conjunto de datos es muy pequeño: 4 imágenes de entrenamiento y 4 de test, de $512 \times 512$
+píxeles, cada una con su máscara binaria (Figura~\ref{fig:ejemplo}).
+
+Partimos del notebook del profesor, que trae la carga de datos, el entrenamiento y la evaluación,
+pero deja vacías las clases de la red. Sobre esa base hacemos las tres tareas del enunciado:
+
+\begin{enumerate}[nosep]
+  \item Completar la U-Net, entrenarla y comprobar los resultados en test.
+  \item Simplificarla, reduciendo progresivamente los canales de todas las etapas.
+  \item Quitar progresivamente las conexiones \emph{skip} y ver si empeora (estudio de ablación).
+\end{enumerate}
+
+Con tan pocas imágenes, una sola ejecución dice poco, así que repetimos cada configuración con
+5 semillas. En total son 13 configuraciones y 65 entrenamientos.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.72\textwidth]{ejemplo_dataset.png}
+  \caption{Una imagen de entrenamiento y su máscara (blanco: moneda, negro: fondo).}
+  \label{fig:ejemplo}
+\end{figure}
