@@ -2,7 +2,7 @@
 
 Los 65 entrenamientos se hicieron con `src/experimentos.py` en una NVIDIA RTX 4050 Laptop
 (PyTorch 2.14.1 + CUDA 12.6). Cada configuración se entrenó con 5 semillas (42 a 46; la 42 es
-la del notebook del profesor), 50 épocas y los hiperparámetros del profesor.
+la del notebook de clase), 50 épocas y los hiperparámetros del notebook de clase.
 
 ## Por dónde empezar
 
@@ -17,7 +17,7 @@ la del notebook del profesor), 50 épocas y los hiperparámetros del profesor.
 
 | Carpeta | Tarea |
 |---|---|
-| `1_unet_completa/` | Entrenar la U-Net del profesor (c0=64, las 4 skips) |
+| `1_unet_completa/` | Entrenar la U-Net de clase (c0=64, las 4 skips) |
 | `2_reduccion_canales/c0_XX/` | Reducir los canales de todas las etapas: c0 = 32, 16, 8, 4, 2 |
 | `3_ablacion_skips/<skips>_<descripción>/` | Quitar conexiones skip en la red completa |
 | `4_casos_raros/` | Repetición con figura de las dos ejecuciones anómalas (no entran en el resumen) |
