@@ -1,5 +1,5 @@
 """
-Visualización de segmentaciones (función del notebook del profesor).
+Visualización de segmentaciones (función del notebook de clase).
 Único cambio: guarda la figura en un PNG en vez de plt.show(), para poder
 dejar los entrenamientos corriendo sin pantalla.
 """

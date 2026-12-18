@@ -3,7 +3,7 @@ Comprobaciones antes de lanzar los experimentos (tarda poco, ejecútalo primero)
   1. PyTorch y GPU (CUDA).
   2. Que el dataset se carga: 4 imágenes de entrenamiento y 4 de test, 512x512.
   3. Que la U-Net de cada configuración del plan da salida [N,1,H,W] y que la completa
-     tiene 31.043.521 parámetros (cuenta hecha a mano con el diagrama del profesor).
+     tiene 31.043.521 parámetros (cuenta hecha a mano con el diagrama de clase).
   4. Mini benchmark en GPU para estimar cuánto tardará el plan completo.
 Guarda además la arquitectura impresa (print(modelo), como en el notebook) en
 resultados/resumen/arquitectura_unet.txt para la memoria.

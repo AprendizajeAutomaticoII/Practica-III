@@ -3,7 +3,7 @@
 \subsection{La red completa}
 
 Completamos las clases \texttt{BloqueConv}, \texttt{BloqueEncoder}, \texttt{BloqueDecoder} y
-\texttt{UNet} siguiendo las diapositivas 8 a 11 de la presentación del profesor. La red tiene cuatro
+\texttt{UNet} siguiendo las diapositivas 8 a 11 de la presentación de clase. La red tiene cuatro
 niveles y un cuello de botella (Figura~\ref{fig:unet}). En cada nivel del encoder se duplican los
 canales y se divide entre 2 la resolución; el decoder hace el camino contrario.
 
@@ -64,9 +64,9 @@ canales y se divide entre 2 la resolución; el decoder hace el camino contrario.
 La red devuelve logits, sin sigmoide al final, porque la incluye la función de pérdida. En total son
 $31\,043\,521$ parámetros entrenables.
 
-\subsection{Diferencia con la red del profesor: el bias}
+\subsection{Diferencia con la red del notebook de clase: el bias}
 
-El \texttt{print} de la red que aparece en el notebook del profesor tiene \texttt{bias=False} en las
+El \texttt{print} de la red que aparece en el notebook de clase tiene \texttt{bias=False} en las
 convoluciones $3 \times 3$. Las nuestras llevan bias, que es la opción por defecto de PyTorch. Eso
 supone $5\,888$ parámetros más ($31\,043\,521$ frente a $31\,037\,633$), menos del 0,02\,\%.
 

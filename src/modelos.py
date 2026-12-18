@@ -1,5 +1,5 @@
 """
-U-Net de la presentación del profesor ("Presentación sobre la U-Net v03", diapositivas 8-11),
+U-Net de la presentación de clase ("Presentación sobre la U-Net v03", diapositivas 8-11),
 con los nombres de clase del notebook Ejemplo_AA2_U_Net_Mínimo_pub.ipynb.
 
 Leyenda del diagrama (diapositiva 8):
@@ -9,7 +9,7 @@ Leyenda del diagrama (diapositiva 8):
   - flecha verde   : Copiar y concatenar (skip connection)
   - flecha morada  : Convolucional 1x1, stride 1, padding 0
 
-Añadidos nuestros (no están en el material del profesor), para las tareas del enunciado:
+Añadidos nuestros (no están en el material de clase), para las tareas del enunciado:
   - c0    (añadido para la reducción de canales): canales del primer nivel (64 en el
             diagrama). Los niveles siguientes usan c0*2, c0*4, c0*8 y el cuello c0*16.
   - skips (añadido para el estudio de ablación de skips): texto tipo "1110". El carácter i

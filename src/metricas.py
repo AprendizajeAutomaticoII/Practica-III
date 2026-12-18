@@ -1,5 +1,5 @@
 """
-Evaluación en test (función evaluar_segmentacion_binaria del notebook del profesor).
+Evaluación en test (función evaluar_segmentacion_binaria del notebook de clase).
 Único cambio: además de imprimir, devuelve las métricas en un diccionario para guardarlas.
 
   Exactitud = PÍXELES CORRECTOS / PÍXELES TOTALES

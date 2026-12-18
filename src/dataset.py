@@ -1,5 +1,5 @@
 """
-Dataset de monedas (código del notebook del profesor: Ejemplo_AA2_U_Net_Mínimo_pub.ipynb).
+Dataset de monedas (código del notebook de clase: Ejemplo_AA2_U_Net_Mínimo_pub.ipynb).
 
 Único cambio respecto al original: las rutas son locales (carpeta datos/ del repo)
 en lugar de Google Drive, y solo se leen ficheros .png (como dice su docstring).

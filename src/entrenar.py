@@ -1,7 +1,7 @@
 """
-Entrena UNA U-Net con el bucle de entrenamiento del notebook del profesor y guarda sus resultados.
+Entrena UNA U-Net con el bucle de entrenamiento del notebook de clase y guarda sus resultados.
 
-Hiperparámetros del profesor: BCEWithLogitsLoss, Adam(lr=1e-3, weight_decay=1e-5),
+Hiperparámetros del notebook de clase: BCEWithLogitsLoss, Adam(lr=1e-3, weight_decay=1e-5),
 50 épocas, batch_size=2, imágenes 512x512, umbral 0.5.
 
 Uso:
@@ -14,7 +14,7 @@ resultados/2_reduccion_canales/c0_16/semilla_42/:
     historial.csv      loss, pixel acc e IoU de entrenamiento de cada época
     pred.npz           probabilidades del test en uint8 (0-255)                      [si hay figura]
     pesos.pth          state_dict (NO se sube a GitHub)                              [--guardar-pesos]
-La figura del profesor (original | máscara | probabilidad | predicción) se guarda en la
+La figura del notebook de clase (original | máscara | probabilidad | predicción) se guarda en la
 ruta indicada con --figura (en el plan: resultados/figuras/).
 """
 import argparse
@@ -167,7 +167,7 @@ def entrenar(exp, c0, skips, semilla, epochs=50, lr=1e-3, batch_size=2,
     t_entreno = time.time() - t0
     vram_pico = torch.cuda.max_memory_allocated() / 2**20 if device.type == "cuda" else 0.0
 
-    # Evaluación en test (función del profesor)
+    # Evaluación en test (función del notebook de clase)
     metricas = evaluar_segmentacion_binaria(modelo_unet, test_loader, device)
 
     # Tiempo de inferencia por imagen (media sobre el test)

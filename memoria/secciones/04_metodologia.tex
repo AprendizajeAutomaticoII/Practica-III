@@ -2,11 +2,11 @@
 
 \subsection{Datos y entrenamiento}
 
-Usamos la carga de datos, el bucle de entrenamiento y la evaluación del notebook del profesor, con sus
+Usamos la carga de datos, el bucle de entrenamiento y la evaluación del notebook de clase, con sus
 hiperparámetros (Tabla~\ref{tab:hiperparametros}). Son los mismos en todos los experimentos, para que
 lo único que cambie sea la red. No usamos aumento de datos.
 
-\begin{table}[ht]
+\begin{table}[H]
   \centering
   \begin{tabular}{ll}
     \toprule
@@ -37,7 +37,7 @@ lo único que cambie sea la red. No usamos aumento de datos.
         importa cuántas quedan o cuáles.
 \end{itemize}
 
-Son 13 configuraciones, y cada una se entrena con las semillas 42 (la del notebook del profesor), 43,
+Son 13 configuraciones, y cada una se entrena con las semillas 42 (la del notebook de clase), 43,
 44, 45 y 46. La semilla cambia los pesos iniciales y el orden de las imágenes.
 
 \subsection{Cómo comparamos}
@@ -49,10 +49,38 @@ mediana, porque con 5 valores una sola ejecución mala mueve mucho la media.
 Como referencia usamos la IoU de marcar toda la imagen como moneda, que es del 13,8\,\%. Una red que se
 quede cerca de ese valor no ha aprendido nada útil.
 
-La IoU de entrenamiento es la que calcula el bucle del profesor en la última época, con la red en modo
+La IoU de entrenamiento es la que calcula el bucle del notebook de clase en la última época, con la red en modo
 entrenamiento.
 
 \subsection{Configuración experimental}
 
-% TODO (Daniel): GPU, library versions, total time and VRAM.
-\textcolor{red}{[Pendiente, lo escribe Daniel: equipo, versiones, tiempos y memoria de GPU.]}
+Todos los entrenamientos se hicieron en un portátil con estas características:
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Componente & Valor \\
+    \midrule
+    GPU & NVIDIA GeForce RTX 4050 Laptop, 6 GB de VRAM \\
+    Procesador & Intel Core i7-13620H \\
+    Memoria RAM & 16 GB \\
+    Sistema operativo & Windows de 64 bits \\
+    Software & PyTorch 2.14.1 con CUDA 12.6 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Equipo usado para los entrenamientos.}
+  \label{tab:equipo}
+\end{table}
+
+Los 65 entrenamientos tardaron 34,9 minutos en total, de los que 33,9 fueron de entrenamiento y el
+resto de evaluación y guardado. Cada uno tarda entre unos 4 segundos ($c_0 = 2$) y unos 50 (red
+completa), como se ve en las tablas de resultados. Con tan pocas imágenes, a partir de $c_0 = 8$ el
+tiempo apenas baja, porque ya no lo limita el cálculo de la red.
+
+La memoria de GPU no ha sido un problema: el pico más alto fue de 3,2 GB, con la red completa y lotes de
+2 imágenes, por lo que no hizo falta cambiar el tamaño de lote del notebook de clase.
+
+Para que los resultados se puedan repetir, además de fijar la semilla pusimos cuDNN en modo
+determinista (\texttt{torch.backends.cudnn.deterministic = True}). Al repetir las dos ejecuciones
+anómalas de la Sección~\ref{sec:raros}, la IoU salió idéntica.

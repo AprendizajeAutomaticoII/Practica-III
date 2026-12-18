@@ -2,7 +2,7 @@
 Lanza TODOS los experimentos de la práctica, uno detrás de otro, y genera el resumen.
 
 Tareas del enunciado:
-  1. base    : U-Net completa del profesor (c0=64, las 4 skips).
+  1. base    : U-Net completa de clase (c0=64, las 4 skips).
   2. canales : reducir progresivamente el número de canales de TODAS las etapas
                (encoder y decoder), dividiendo entre 2: c0 = 64 -> 32 -> 16 -> 8 -> 4 -> 2.
   3. skips   : ablación eliminando progresivamente las conexiones skip (red completa),
@@ -12,7 +12,7 @@ Tareas del enunciado:
                (bit i = skip del nivel i; nivel 1 = 512x512, nivel 4 = 64x64)
 
 Cada configuración se repite con 5 semillas (con 4 imágenes de test una sola ejecución
-no es fiable). La semilla 42 es la del notebook del profesor. Orden: primero TODAS las
+no es fiable). La semilla 42 es la del notebook de clase. Orden: primero TODAS las
 configuraciones con la semilla 42, luego con la 43, etc. Así, si se corta, ya hay una
 pasada completa.
 
